@@ -5,89 +5,99 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Expenses">
-<meta name="theme-color" content="#0f766e">
+<meta name="theme-color" content="#fff8f0">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>Expenses (AUD)</title>
 <style>
-:root{--bg:#f4f6f5;--card:#fff;--tx:#14201d;--mu:#6b7a76;--ac:#0f766e;--rd:#c2410c;--gr:#15803d;--bd:#e3e8e6}
-@media (prefers-color-scheme:dark){:root{--bg:#0d1412;--card:#17211e;--tx:#e8efec;--mu:#91a29c;--bd:#26332f;--ac:#2dd4bf;--rd:#fb923c;--gr:#4ade80}}
+:root{--bg:#fff8f0;--card:#fff;--tx:#2b1d12;--mu:#9a7f69;--ac:#f07c2b;--rd:#e5484d;--gr:#16a34a;--bd:#f0e2d4;--soft:#fff1e2;--dark:#2b1d12;color-scheme:light}
 [hidden]{display:none!important}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;font:15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;background:var(--bg);color:var(--tx);padding:env(safe-area-inset-top) 0 calc(76px + env(safe-area-inset-bottom))}
-header{padding:14px 16px 6px;display:flex;align-items:center;justify-content:space-between}
-h1{font-size:24px;margin:0}
-.month{display:flex;align-items:center;gap:6px}
-.month button{border:0;background:var(--card);color:var(--tx);width:34px;height:34px;border-radius:10px;font-size:18px}
-.month span{min-width:96px;text-align:center;font-weight:600}
-.wrap{padding:0 14px}
-.card{background:var(--card);border-radius:16px;padding:14px;margin:10px 0;border:1px solid var(--bd)}
+body{margin:0;font:15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;background:var(--bg);color:var(--tx);padding:env(safe-area-inset-top) 0 calc(100px + env(safe-area-inset-bottom))}
+header{padding:14px 18px 6px;display:flex;align-items:center;gap:10px}
+.av{width:40px;height:40px;border-radius:50%;background:#ffb46b;display:grid;place-items:center;font-weight:800;color:#fff;flex:none}
+.hi small{color:var(--mu);font-size:12px;display:block}.hi b{font-size:17px}
+.month{margin-left:auto;display:flex;align-items:center;background:var(--card);border-radius:20px;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.month button{border:0;background:none;color:var(--ac);width:32px;height:36px;font-size:20px;font-weight:700}
+.month span{font-weight:600;font-size:14px;min-width:70px;text-align:center}
+.wrap{padding:0 16px}
+.donut{position:relative;width:210px;height:210px;margin:10px auto 4px}
+.donut svg{transform:rotate(-90deg)}
+.donut .ctr{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+.ctr small{color:var(--mu);font-size:13px}.ctr b{font-size:30px;letter-spacing:-.5px}
+.leg{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;padding:4px 10px;font-size:12px}
+.leg span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c);margin-right:5px}
+.pills{display:flex;gap:8px;justify-content:center;margin:12px 0 4px}
+.pills div{background:var(--card);border-radius:16px;padding:7px 14px;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.05)}
+.bar{height:8px;background:var(--soft);border-radius:4px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--ac);border-radius:4px}
+.panel-w{background:var(--card);border-radius:28px 28px 0 0;margin:16px -16px 0;padding:18px 18px 30px;min-height:50vh;box-shadow:0 -6px 20px rgba(0,0,0,.04)}
+.ph{font-weight:800;font-size:18px;margin-bottom:8px}
+.card{background:var(--card);border-radius:20px;padding:16px;margin:12px 0;box-shadow:0 2px 12px rgba(0,0,0,.05)}
 .sum{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;text-align:center}
-.sum small{color:var(--mu);display:block;font-size:12px}
-.sum b{font-size:16px}
+.sum small{color:var(--mu);display:block;font-size:12px}.sum b{font-size:17px}
 .neg{color:var(--rd)}.pos{color:var(--gr)}
-.tools{display:flex;gap:8px}
-input,select,textarea{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:10px;width:100%}
-.tools select{width:auto;flex:0 0 40%}
-.day{color:var(--mu);font-size:12px;font-weight:600;margin:14px 4px 4px;display:flex;justify-content:space-between}
-.row{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--card);border-bottom:1px solid var(--bd)}
-.grp{border-radius:14px;overflow:hidden;border:1px solid var(--bd)}
-.grp .row:last-child{border-bottom:0}
-.em{font-size:22px;width:36px;height:36px;display:grid;place-items:center;background:var(--bg);border-radius:10px;flex:none}
-.mid{flex:1;min-width:0}.mid div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tools{display:flex;gap:8px;margin-bottom:6px}
+input,select{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:12px;padding:10px;width:100%}
+.tools select{width:auto;flex:0 0 42%}
+.day{color:var(--mu);font-size:12px;font-weight:600;margin:14px 0 2px;display:flex;justify-content:space-between}
+.row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px dashed var(--bd)}
+.em{font-size:20px;width:42px;height:42px;display:grid;place-items:center;background:var(--soft);border-radius:50%;flex:none}
+.mid{flex:1;min-width:0}.mid div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}
 .mid small{color:var(--mu)}
-.amt{font-weight:600;white-space:nowrap}
-.empty{text-align:center;color:var(--mu);padding:40px 10px}
-nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom);z-index:5}
-nav button{flex:1;border:0;background:none;color:var(--mu);padding:8px 0 10px;font-size:11px}
-nav button i{display:block;font-style:normal;font-size:20px}
-nav button.on{color:var(--ac)}
-.fab{position:fixed;right:18px;bottom:calc(80px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;border:0;background:var(--ac);color:#fff;font-size:32px;box-shadow:0 6px 18px rgba(0,0,0,.25);z-index:6}
-.sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;z-index:10;align-items:flex-end}
+.amt{font-weight:700;white-space:nowrap}
+.empty{text-align:center;color:var(--mu);padding:36px 10px}
+nav{position:fixed;left:16px;right:16px;bottom:calc(14px + env(safe-area-inset-bottom));height:66px;background:var(--dark);border-radius:22px;display:flex;justify-content:space-around;align-items:center;z-index:5;box-shadow:0 10px 30px rgba(43,29,18,.3)}
+nav button{border:0;background:none;color:#a08670;font-size:11px;padding:6px 10px}
+nav button i{display:block;font-style:normal;font-size:21px;filter:grayscale(1) brightness(1.6)}
+nav button.on{color:#ffb46b}nav button.on i{filter:none}
+nav .fab{width:52px;height:52px;border-radius:17px;background:var(--ac);color:#fff;font-size:30px;padding:0;box-shadow:0 6px 16px rgba(240,124,43,.5)}
+.sheet{position:fixed;inset:0;background:rgba(43,29,18,.4);display:none;z-index:10;align-items:flex-end}
 .sheet.show{display:flex}
-.panel{background:var(--card);width:100%;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom))}
-.panel h2{margin:0 0 12px;font-size:18px;display:flex;justify-content:space-between}
-.panel h2 button{border:0;background:none;color:var(--mu);font-size:22px}
-.seg{display:flex;background:var(--bg);border-radius:10px;padding:3px;margin-bottom:10px}
-.seg button{flex:1;border:0;background:none;padding:8px;border-radius:8px;color:var(--mu);font-weight:600}
-.seg button.on{background:var(--card);color:var(--tx);box-shadow:0 1px 3px rgba(0,0,0,.15)}
-.big{font-size:30px;font-weight:700;text-align:center}
-label{display:block;font-size:12px;color:var(--mu);margin:10px 0 4px}
-.cats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-height:220px;overflow:auto}
-.cats button{border:1px solid var(--bd);background:var(--bg);color:var(--tx);border-radius:10px;padding:6px 2px;font-size:11px}
+.panel{background:var(--card);width:100%;max-height:92vh;overflow:auto;border-radius:28px 28px 0 0;padding:18px 18px calc(20px + env(safe-area-inset-bottom))}
+.panel h2{margin:0 0 12px;font-size:19px;display:flex;justify-content:space-between}
+.panel h2 button{border:0;background:var(--soft);color:var(--mu);font-size:16px;width:32px;height:32px;border-radius:50%}
+.seg{display:flex;background:var(--soft);border-radius:14px;padding:4px;margin-bottom:10px}
+.seg button{flex:1;border:0;background:none;padding:9px;border-radius:11px;color:var(--mu);font-weight:700}
+.seg button.on{background:var(--card);color:var(--tx);box-shadow:0 1px 4px rgba(0,0,0,.1)}
+.big{font-size:32px;font-weight:800;text-align:center}
+label{display:block;font-size:12px;color:var(--mu);margin:10px 0 4px;font-weight:600}
+.cats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-height:230px;overflow:auto;padding:2px}
+.cats button{border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:14px;padding:7px 2px;font-size:11px}
 .cats button span{display:block;font-size:20px}
-.cats button.on{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 18%,transparent)}
-.btn{display:block;width:100%;border:0;border-radius:12px;padding:13px;font-weight:600;font-size:16px;background:var(--ac);color:#fff;margin-top:12px}
-.btn.alt{background:var(--bg);color:var(--tx);border:1px solid var(--bd)}
+.cats button.on{border-color:var(--ac);background:var(--soft);font-weight:700}
+.btn{display:block;width:100%;border:0;border-radius:16px;padding:14px;font-weight:700;font-size:16px;background:var(--ac);color:#fff;margin-top:12px}
+.btn.alt{background:var(--soft);color:var(--tx)}
 .btn.del{background:none;color:var(--rd)}
 .two{display:flex;gap:8px}.two>*{flex:1}
-.bar{height:8px;background:var(--bg);border-radius:4px;overflow:hidden;margin-top:4px}
-.bar i{display:block;height:100%;background:var(--ac)}
 .view{display:none}.view.on{display:block}
-.toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);background:#14201d;color:#fff;padding:9px 16px;border-radius:20px;font-size:14px;opacity:0;transition:.3s;z-index:20;pointer-events:none}
+.toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--dark);color:#fff;padding:9px 16px;border-radius:20px;font-size:14px;opacity:0;transition:.3s;z-index:20;pointer-events:none}
 .toast.show{opacity:1}
 p.note{color:var(--mu);font-size:13px}
 </style>
 </head>
 <body>
-<header><h1 id="title">Expenses</h1>
+<header><div class="av">D</div><div class="hi"><small id="greet">G'day</small><b id="title">Darshil</b></div>
 <div class="month"><button id="prev">‹</button><span id="mlabel"></span><button id="next">›</button></div></header>
 
 <div class="wrap">
 <section class="view on" id="v-list">
-  <div class="card sum">
-    <div><small>Spent</small><b class="neg" id="sOut"></b></div>
-    <div><small>Income</small><b class="pos" id="sIn"></b></div>
-    <div><small>Balance</small><b id="sBal"></b></div>
+  <div class="donut" id="donut"></div>
+  <div class="leg" id="leg"></div>
+  <div class="pills"><div>Income <b class="pos" id="sIn"></b></div><div>Balance <b id="sBal"></b></div></div>
+  <div id="budgetBox"></div>
+  <div class="panel-w">
+    <div class="ph">Transactions</div>
+    <div class="tools"><input id="q" type="search" placeholder="Search…"><select id="fc"></select></div>
+    <div id="list"></div>
   </div>
-  <div class="tools"><input id="q" type="search" placeholder="Search notes, categories…"><select id="fc"></select></div>
-  <div id="list"></div>
+  <span id="sOut" hidden></span>
 </section>
 
 <section class="view" id="v-stats">
-  <div class="seg" id="range"><button data-r="m" class="on">This month</button><button data-r="y">This year</button><button data-r="a">All time</button></div>
+  <div class="seg" id="range" style="margin-top:10px"><button data-r="m" class="on">This month</button><button data-r="y">This year</button><button data-r="a">All time</button></div>
   <div class="card"><div id="statTot"></div><div id="statCats"></div></div>
 </section>
 
@@ -95,10 +105,10 @@ p.note{color:var(--mu);font-size:13px}
   <div class="card">
     <b>Share &amp; download</b>
     <p class="note">CSV opens in Excel, Numbers or Google Sheets. Backup (.json) keeps everything so you can restore it later.</p>
-    <div class="two"><button class="btn" id="csvMonth">CSV – this month</button><button class="btn" id="csvAll">CSV – all</button></div>
+    <div class="two"><button class="btn" id="csvMonth">CSV – month</button><button class="btn" id="csvAll">CSV – all</button></div>
     <button class="btn alt" id="pdf">Print / Save as PDF (this month)</button>
     <button class="btn alt" id="backup">Backup (.json)</button>
-    <button class="btn alt" id="restoreBtn">Restore from backup / import CSV</button>
+    <button class="btn alt" id="restoreBtn">Restore backup / import CSV</button>
     <input type="file" id="restore" accept=".json,.csv,application/json,text/csv" hidden>
   </div>
   <div class="card">
@@ -107,19 +117,19 @@ p.note{color:var(--mu);font-size:13px}
     <input id="budget" type="number" inputmode="decimal" min="0" step="1">
   </div>
   <div class="card">
-    <b>Install on iPhone</b>
-    <p class="note">In Safari tap Share ⬆︎ → “Add to Home Screen”. It then opens like an app and works with no internet. Records sync to Firebase and stay saved on this phone for offline use.</p>
+    <b>App info</b>
+    <p class="note">Records sync to Firebase and stay saved on this phone, so the app works offline too. Make a backup now and then.</p>
     <p class="note" id="count"></p><p class="note" id="sync"></p>
     <button class="btn del" id="wipe">Delete all records</button>
   </div>
 </section>
 </div>
 
-<button class="fab" id="add">+</button>
 <nav>
-  <button data-v="list" class="on"><i>📋</i>Records</button>
+  <button data-v="list" class="on"><i>🏠</i>Home</button>
   <button data-v="stats"><i>📊</i>Summary</button>
-  <button data-v="more"><i>⚙️</i>Share &amp; more</button>
+  <button class="fab" id="add">+</button>
+  <button data-v="more"><i>📤</i>Share</button>
 </nav>
 
 <div class="sheet" id="sheet"><div class="panel">
@@ -137,7 +147,6 @@ p.note{color:var(--mu);font-size:13px}
   <button class="btn del" id="del" hidden>Delete record</button>
 </div></div>
 <div class="toast" id="toast"></div>
-
 <script type="module" src="app.js"></script>
 </body>
 </html>

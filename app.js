@@ -52,8 +52,9 @@ function render(){
   const q=$('#q').value.toLowerCase(), fc=$('#fc').value;
   const rows=m.filter(r=>(!fc||r.cat===fc)&&(!q||(r.cat+' '+r.note+' '+r.pay).toLowerCase().includes(q)))
     .sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
+  drawDonut(m.filter(r=>r.kind==='out'),out);
+  $('#budgetBox').innerHTML=db.budget>0?`<div style="padding:8px 30px 0;font-size:12px;color:var(--mu);text-align:center">${fmt(Math.max(0,db.budget-out))} left of ${fmt(db.budget)} budget<div class="bar"><i style="width:${Math.min(100,out/db.budget*100)}%;${out>=db.budget?'background:var(--rd)':''}"></i></div></div>`:'';
   let h='';
-  if(db.budget>0){const p=Math.min(100,out/db.budget*100);h+=`<div class="card"><small>Budget ${fmt(out)} of ${fmt(db.budget)} · ${fmt(Math.max(0,db.budget-out))} left</small><div class="bar"><i style="width:${p}%;${p>=100?'background:var(--rd)':''}"></i></div></div>`}
   if(!rows.length)h+='<div class="empty">No records this month.<br>Tap + to add one.</div>';
   let last='';
   rows.forEach(r=>{
@@ -67,6 +68,17 @@ function render(){
   if(document.activeElement!==$('#budget'))$('#budget').value=db.budget||'';
   $('#count').textContent=`${db.recs.length} records.`;
 }
+const PAL=['#f07c2b','#8b5cf6','#10b981','#3b82f6','#f43f5e'];
+function drawDonut(outs,tot){
+  const by={};outs.forEach(r=>by[r.cat]=(by[r.cat]||0)+r.amt);
+  let ar=Object.entries(by).sort((a,b)=>b[1]-a[1]);
+  if(ar.length>5){const rest=ar.slice(4).reduce((a,x)=>a+x[1],0);ar=[...ar.slice(0,4),['Other',rest]]}
+  let off=0,segs='';
+  ar.forEach(([c,v],i)=>{const p=v/tot*100;const col=c==='Other'&&i===4?'#c9b8a8':PAL[i];
+    segs+=`<circle cx="21" cy="21" r="15.915" fill="none" stroke="${col}" stroke-width="5" stroke-dasharray="${Math.max(p-.6,.1)} ${100-Math.max(p-.6,.1)}" stroke-dashoffset="${-off}" stroke-linecap="butt"/>`;off+=p});
+  $('#donut').innerHTML=`<svg viewBox="0 0 42 42" width="210" height="210"><circle cx="21" cy="21" r="15.915" fill="none" stroke="#f3e5d6" stroke-width="5"/>${segs}</svg><div class="ctr"><div><small>Spent</small><br><b>${fmt(tot)}</b><br><small>${db.budget>0?'of '+fmt(db.budget):cur.toLocaleDateString('en-AU',{month:'long'})}</small></div></div>`;
+  $('#leg').innerHTML=ar.map(([c,v],i)=>`<span style="--c:${c==='Other'&&i===4?'#c9b8a8':PAL[i]}">${esc(c)} ${(v/tot*100).toFixed(0)}%</span>`).join('');
+}
 function renderStats(){
   const y=String(cur.getFullYear());
   const rs=db.recs.filter(r=>range==='a'||(range==='y'?r.date.startsWith(y):ym(r.date)===curYM()));
@@ -74,7 +86,7 @@ function renderStats(){
   const by={};out.forEach(r=>by[r.cat]=(by[r.cat]||0)+r.amt);
   const ar=Object.entries(by).sort((a,b)=>b[1]-a[1]);
   $('#statTot').innerHTML=`<div class="sum"><div><small>Spent</small><b class="neg">${fmt(tot)}</b></div><div><small>Income</small><b class="pos">${fmt(inc)}</b></div><div><small>Saved</small><b>${fmt(inc-tot)}</b></div></div><br>`;
-  $('#statCats').innerHTML=ar.length?ar.map(([c,v])=>`<div style="margin:10px 0"><div style="display:flex;justify-content:space-between"><span>${EMO[c]||''} ${esc(c)}</span><b>${fmt(v)} <small style="color:var(--mu)">${(v/tot*100).toFixed(0)}%</small></b></div><div class="bar"><i style="width:${v/ar[0][1]*100}%"></i></div></div>`).join(''):'<div class="empty">No spending yet.</div>';
+  $('#statCats').innerHTML=ar.length?ar.map(([c,v],i)=>`<div style="margin:10px 0"><div style="display:flex;justify-content:space-between"><span>${EMO[c]||''} ${esc(c)}</span><b>${fmt(v)} <small style="color:var(--mu)">${(v/tot*100).toFixed(0)}%</small></b></div><div class="bar"><i style="width:${v/ar[0][1]*100}%;background:${PAL[i%5]}"></i></div></div>`).join(''):'<div class="empty">No spending yet.</div>';
 }
 function fillFilter(){$('#fc').innerHTML='<option value="">All categories</option>'+[...OUT,...IN].map(([c])=>`<option>${c}</option>`).join('')}
 function fillCats(){
@@ -144,11 +156,11 @@ $('#save').onclick=()=>saveForm(false);
 $('#dup').onclick=()=>saveForm(true);
 $('#del').onclick=()=>{if(confirm('Delete this record?')){delRec(editId);closeForm();toast('Deleted')}};
 $('#list').onclick=e=>{const r=e.target.closest('.row');if(r)openForm(db.recs.find(x=>x.id==r.dataset.id))};
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
-  view=b.dataset.v;document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
+document.querySelectorAll('nav button[data-v]').forEach(b=>b.onclick=()=>{
+  view=b.dataset.v;document.querySelectorAll('nav button[data-v]').forEach(x=>x.classList.toggle('on',x===b));
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+view));
-  $('#add').style.display=view==='more'?'none':'';
-  $('#title').textContent={list:'Expenses',stats:'Summary',more:'Share & more'}[view];
+  $('#greet').textContent=view==='list'?"G'day":'Expenses';
+  $('#title').textContent={list:'Darshil',stats:'Summary',more:'Share & more'}[view];window.scrollTo(0,0);
 });
 $('#range').onclick=e=>{const b=e.target.closest('button');if(!b)return;range=b.dataset.r;document.querySelectorAll('#range button').forEach(x=>x.classList.toggle('on',x===b));renderStats()};
 $('#csvMonth').onclick=()=>shareFile(`expenses-${curYM()}.csv`,csv(db.recs.filter(r=>ym(r.date)===curYM())),'text/csv');
