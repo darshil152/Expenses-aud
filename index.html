@@ -71,15 +71,26 @@ label{display:block;font-size:12px;color:var(--mu);margin:10px 0 4px;font-weight
 .btn{display:block;width:100%;border:0;border-radius:16px;padding:14px;font-weight:700;font-size:16px;background:var(--ac);color:#fff;margin-top:12px}
 .btn.alt{background:var(--soft);color:var(--tx)}
 .btn.del{background:none;color:var(--rd)}
-.two{display:flex;gap:8px}.two>*{flex:1}
+.two{display:flex;gap:10px;align-items:flex-end}.two>*{flex:1 1 0;min-width:0}
+.two input,.two select{height:50px;margin:0;display:block;width:100%;min-width:0}
+input[type=date]{-webkit-appearance:none;appearance:none;text-align:left;line-height:28px}
+input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
+input[type=date]::-webkit-calendar-picker-indicator{opacity:.6}
+select{-webkit-appearance:none;appearance:none;padding-right:34px;background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%239a7f69' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center}
 .view{display:none}.view.on{display:block}
 .toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--dark);color:#fff;padding:9px 16px;border-radius:20px;font-size:14px;opacity:0;transition:.3s;z-index:20;pointer-events:none}
 .toast.show{opacity:1}
 p.note{color:var(--mu);font-size:13px}
+#report{display:none;position:fixed;inset:0;z-index:30;background:#fff;overflow:auto;padding:calc(10px + env(safe-area-inset-top)) 16px calc(30px + env(safe-area-inset-bottom));color:#222}
+#report.show{display:block}
+.rbar{display:flex;gap:8px;position:sticky;top:0;background:#fff;padding-bottom:8px}.rbar .btn{margin-top:0}
+.rdoc{font-size:13px}.rdoc h2{margin:12px 0 4px}.rdoc h3{margin:16px 0 6px;font-size:15px}
+.rdoc table{width:100%;border-collapse:collapse}.rdoc td,.rdoc th{border-bottom:1px solid #e5e5e5;padding:6px 4px;text-align:left}.rdoc .r{text-align:right;white-space:nowrap}
+@media print{body{padding:0;background:#fff}body>*:not(#report){display:none!important}#report{position:static;display:block;padding:0}.noprint{display:none!important}}
 </style>
 </head>
 <body>
-<header><div class="av">D</div><div class="hi"><small id="greet">G'day</small><b id="title">Darshil</b></div>
+<header><div class="av">?</div><div class="hi"><small id="greet">G'day</small><b id="title"></b></div>
 <div class="month"><button id="prev">‹</button><span id="mlabel"></span><button id="next">›</button></div></header>
 
 <div class="wrap">
@@ -117,9 +128,14 @@ p.note{color:var(--mu);font-size:13px}
     <input id="budget" type="number" inputmode="decimal" min="0" step="1">
   </div>
   <div class="card">
+    <b>Your name</b>
+    <input id="name" placeholder="Shown on the Home screen" style="margin-top:8px">
+  </div>
+  <div class="card">
     <b>App info</b>
-    <p class="note">Records sync to Firebase and stay saved on this phone, so the app works offline too. Make a backup now and then.</p>
-    <p class="note" id="count"></p><p class="note" id="sync"></p>
+    <p class="note">Everything is saved only on this phone and works fully offline. Each phone keeps its own records, so make a Backup now and then (Backup → save to Files / Drive).</p>
+    <p class="note" id="count"></p>
+    <button class="btn alt" id="cloudImport">Import my records from the old cloud version</button>
     <button class="btn del" id="wipe">Delete all records</button>
   </div>
 </section>
@@ -139,13 +155,14 @@ p.note{color:var(--mu);font-size:13px}
   <label>Category</label><div class="cats" id="fCats"></div>
   <div class="two">
     <div><label>Date</label><input id="fDate" type="date"></div>
-    <div><label>Paid with</label><select id="fPay"><option>Card</option><option>Cash</option><option>Bank transfer</option><option>PayID</option><option>Apple Pay</option><option>Afterpay</option><option>Other</option></select></div>
+    <div><label id="payLbl">Paid with</label><select id="fPay"><option>Card</option><option>Cash</option><option>Bank transfer</option><option>PayID</option><option>Apple Pay</option><option>Afterpay</option><option>Other</option></select></div>
   </div>
   <label>Note</label><input id="fNote" placeholder="e.g. Woolworths weekly shop">
   <button class="btn" id="save">Save</button>
   <button class="btn alt" id="dup" hidden>Duplicate as new</button>
   <button class="btn del" id="del" hidden>Delete record</button>
 </div></div>
+<div id="report"></div>
 <div class="toast" id="toast"></div>
 <script type="module" src="app.js"></script>
 </body>

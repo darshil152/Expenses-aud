@@ -1,39 +1,40 @@
-import { firebaseConfig } from './config.js';
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, setDoc, deleteDoc, onSnapshot, writeBatch } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-
 const OUT=[["Groceries","🛒"],["Rent","🏠"],["Electricity","💡"],["Gas","🔥"],["Water","🚰"],["Internet","🌐"],["Phone","📱"],["Fuel","⛽"],["Public transport","🚌"],["Uber / Taxi","🚕"],["Car rego & insurance","🚗"],["Car service","🔧"],["Parking & tolls","🅿️"],["Dining out","🍽️"],["Takeaway","🥡"],["Coffee","☕"],["Alcohol","🍺"],["Shopping","🛍️"],["Clothing","👕"],["Electronics","💻"],["Household","🧺"],["Furniture","🛋️"],["Health","🩺"],["Pharmacy","💊"],["Dental","🦷"],["Gym & fitness","🏋️"],["Personal care","💈"],["Education","🎓"],["Books","📚"],["Uni fees","🏫"],["Subscriptions","🔁"],["Entertainment","🎬"],["Travel","✈️"],["Accommodation","🏨"],["Gifts","🎁"],["Donations","🙏"],["Insurance","🛡️"],["Bills","🧾"],["Bank fees","🏦"],["Money sent home","💸"],["Visa & govt fees","🛂"],["Pets","🐾"],["Kids","🧸"],["Other","📦"]];
 const IN=[["Salary","💼"],["Wages (shifts)","🕒"],["Freelance","🧑‍💻"],["Bonus","⭐"],["Refund","↩️"],["Tax return","🧾"],["Gift received","🎁"],["Interest","🏦"],["Sold item","🏷️"],["Other income","💰"]];
 const EMO=Object.fromEntries([...OUT,...IN]);
 const $=s=>document.querySelector(s);
 const fmt=n=>new Intl.NumberFormat('en-AU',{style:'currency',currency:'AUD'}).format(n);
-let db={recs:[],budget:0}, cur=new Date(), view='list', range='m', editId=null, kind='out', cat='Groceries';
+let db={recs:[],budget:0,name:''}, cur=new Date(), view='list', range='m', editId=null, kind='out', cat='Groceries';
 cur.setDate(1);
 
-// ---------- Firebase ----------
-const app=initializeApp(firebaseConfig);
-const fs=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
-const recCol=()=>collection(fs,'expenses');
-const userDoc=()=>doc(fs,'settings','main');
-const err=e=>{console.error(e);toast('Sync error: '+(e.code||e.message))};
-// Writes are queued offline and synced later, so we don't wait for the server.
-function putRec(r){setDoc(doc(recCol(),String(r.id)),r).catch(err)}
-function delRec(id){deleteDoc(doc(recCol(),String(id))).catch(err)}
-async function bulk(list,op){for(let i=0;i<list.length;i+=400){const b=writeBatch(fs);
-  list.slice(i,i+400).forEach(x=>op==='del'?b.delete(doc(recCol(),String(x.id))):b.set(doc(recCol(),String(x.id)),x));
-  b.commit().catch(err)}}
-onSnapshot(recCol(),{includeMetadataChanges:true},s=>{
-  db.recs=s.docs.map(d=>d.data());
-  $('#sync').textContent=s.metadata.hasPendingWrites||s.metadata.fromCache?'⏳ Waiting to sync (offline)':'✅ Synced to cloud';
-  render();migrateLocal();
-},err);
-onSnapshot(userDoc(),s=>{db.budget=(s.data()||{}).budget||0;render()},err);
-let migrated=false;
-function migrateLocal(){
-  if(migrated)return;migrated=true;
-  try{const old=JSON.parse(localStorage.getItem('exp_aud')||'null');
-    if(old&&old.recs&&old.recs.length){bulk(old.recs,'set');if(old.budget)setDoc(userDoc(),{budget:old.budget},{merge:true}).catch(err);
-      localStorage.setItem('exp_aud_migrated',localStorage.getItem('exp_aud'));localStorage.removeItem('exp_aud');toast(`Moved ${old.recs.length} old records to cloud`)}}catch(e){}
+// ---------- On-phone storage (IndexedDB) ----------
+const IDB=new Promise((res,rej)=>{const r=indexedDB.open('expenses-aud',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+async function idbGet(k){const d=await IDB;return new Promise((res,rej)=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
+async function idbSet(k,v){const d=await IDB;return new Promise((res,rej)=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=res;t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})}
+function persist(){idbSet('db',db).catch(e=>{console.error(e);alert('⚠️ Could not save on this phone: '+(e&&e.message||e)+'\nPlease make a Backup now.')})}
+function putRec(r){const i=db.recs.findIndex(x=>x.id===r.id);if(i>=0)db.recs[i]=r;else db.recs.push(r);persist();render()}
+function delRec(id){db.recs=db.recs.filter(r=>r.id!==id);persist();render()}
+function bulk(list,op){if(op==='del'){const ids=new Set(list.map(x=>x.id));db.recs=db.recs.filter(r=>!ids.has(r.id))}
+  else{const m=new Map(db.recs.map(r=>[r.id,r]));list.forEach(r=>m.set(r.id,r));db.recs=[...m.values()]}persist();render()}
+function setBudget(v){db.budget=v;persist();render()}
+async function boot(){
+  try{let d=await idbGet('db');
+    if(!d){const old=JSON.parse(localStorage.getItem('exp_aud')||'null');if(old&&old.recs){d=old;await idbSet('db',d);localStorage.setItem('exp_aud_moved','1')}}
+    if(d)db={recs:d.recs||[],budget:d.budget||0,name:d.name||''};
+  }catch(e){alert('Storage error: '+e.message)}
+  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
+  render();
+}
+// One-time import of records from the old Firebase version (read only)
+async function importCloud(){
+  const P='expense-aud',K='AIzaSyC5Uc4GyY1saCEITWEi4kEasHTKFw5-3hs';
+  const val=f=>f.stringValue??(f.integerValue!=null?Number(f.integerValue):f.doubleValue);
+  let out=[],tok='';
+  try{do{const r=await fetch(`https://firestore.googleapis.com/v1/projects/${P}/databases/(default)/documents/expenses?pageSize=300&key=${K}${tok?'&pageToken='+tok:''}`);
+      if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();
+      (j.documents||[]).forEach(d=>{const o={};for(const k in d.fields)o[k]=val(d.fields[k]);out.push(o)});tok=j.nextPageToken||''}while(tok);
+  }catch(e){alert('Could not reach the old cloud data (are you online?)');return}
+  if(!out.length){alert('No cloud records found.');return}
+  if(confirm(`Add ${out.length} records from the old cloud version to this phone?`)){bulk(out,'set');toast(`Imported ${out.length} records`)}
 }
 
 // ---------- UI ----------
@@ -44,6 +45,8 @@ function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');se
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 
 function render(){
+  if(view==='list'){$('#title').textContent=db.name||'there';$('.av').textContent=db.name?db.name[0].toUpperCase():'👋'}
+  if(document.activeElement!==$('#name'))$('#name').value=db.name||'';
   $('#mlabel').textContent=cur.toLocaleDateString('en-AU',{month:'short',year:'numeric'});
   const m=db.recs.filter(r=>ym(r.date)===curYM());
   const out=m.filter(r=>r.kind==='out').reduce((a,r)=>a+r.amt,0), inc=m.filter(r=>r.kind==='in').reduce((a,r)=>a+r.amt,0);
@@ -66,7 +69,7 @@ function render(){
   $('#list').innerHTML=h;
   renderStats();
   if(document.activeElement!==$('#budget'))$('#budget').value=db.budget||'';
-  $('#count').textContent=`${db.recs.length} records.`;
+  $('#count').textContent=`${db.recs.length} records saved on this phone.`;
 }
 const PAL=['#f07c2b','#8b5cf6','#10b981','#3b82f6','#f43f5e'];
 function drawDonut(outs,tot){
@@ -94,6 +97,7 @@ function fillCats(){
   if(!list.some(c=>c[0]===cat))cat=list[0][0];
   $('#fCats').innerHTML=list.map(([c,e])=>`<button data-c="${c}" class="${c===cat?'on':''}"><span>${e}</span>${c}</button>`).join('');
   document.querySelectorAll('#kind button').forEach(b=>b.classList.toggle('on',b.dataset.k===kind));
+  $('#payLbl').textContent=kind==='in'?'Received by':'Paid with';
 }
 function openForm(r){
   editId=r?r.id:null;kind=r?r.kind:'out';cat=r?r.cat:'Groceries';
@@ -138,10 +142,16 @@ function parseCSV(t){
 function printMonth(){
   const m=db.recs.filter(r=>ym(r.date)===curYM()).sort((a,b)=>a.date.localeCompare(b.date));
   const out=m.filter(r=>r.kind==='out').reduce((a,r)=>a+r.amt,0),inc=m.filter(r=>r.kind==='in').reduce((a,r)=>a+r.amt,0);
-  const w=window.open('','_blank');
-  if(!w){toast('Allow pop-ups to print');return}
-  w.document.write(`<html><head><meta name="viewport" content="width=device-width"><title>Expenses ${curYM()}</title><style>body{font-family:-apple-system,sans-serif;padding:16px}table{width:100%;border-collapse:collapse;font-size:13px}td,th{border-bottom:1px solid #ddd;padding:6px;text-align:left}td.r{text-align:right}</style></head><body><h2>Expenses – ${$('#mlabel').textContent}</h2><p>Spent ${fmt(out)} · Income ${fmt(inc)} · Balance ${fmt(inc-out)}</p><table><tr><th>Date</th><th>Category</th><th>Note</th><th>Paid</th><th>AUD</th></tr>${m.map(r=>`<tr><td>${r.date}</td><td>${esc(r.cat)}</td><td>${esc(r.note)}</td><td>${esc(r.pay)}</td><td class="r">${r.kind==='out'?'−':'+'}${fmt(r.amt)}</td></tr>`).join('')}</table><script>setTimeout(()=>print(),300)<\/script></body></html>`);
-  w.document.close();
+  const by={};m.filter(r=>r.kind==='out').forEach(r=>by[r.cat]=(by[r.cat]||0)+r.amt);
+  const cats=Object.entries(by).sort((a,b)=>b[1]-a[1]);
+  $('#report').innerHTML=`<div class="rbar noprint"><button class="btn alt" id="rClose">✕ Close</button><button class="btn" id="rPrint">🖨️ Print / Save PDF</button></div>
+  <div class="rdoc"><h2>Expenses – ${esc($('#mlabel').textContent)}</h2>${db.name?`<p>${esc(db.name)}</p>`:''}
+  <p><b>Spent</b> ${fmt(out)} · <b>Income</b> ${fmt(inc)} · <b>Balance</b> ${fmt(inc-out)}</p>
+  ${cats.length?`<h3>By category</h3><table>${cats.map(([c,v])=>`<tr><td>${EMO[c]||''} ${esc(c)}</td><td class="r">${fmt(v)}</td></tr>`).join('')}</table>`:''}
+  <h3>All records</h3>${m.length?`<table><tr><th>Date</th><th>Category</th><th>Note</th><th>Paid</th><th class="r">AUD</th></tr>${m.map(r=>`<tr><td>${r.date.slice(8)}/${r.date.slice(5,7)}</td><td>${esc(r.cat)}</td><td>${esc(r.note)}</td><td>${esc(r.pay)}</td><td class="r">${r.kind==='out'?'−':'+'}${fmt(r.amt)}</td></tr>`).join('')}</table>`:'<p>No records this month.</p>'}</div>`;
+  $('#report').classList.add('show');
+  $('#rClose').onclick=()=>$('#report').classList.remove('show');
+  $('#rPrint').onclick=()=>window.print();
 }
 
 $('#prev').onclick=()=>{cur.setMonth(cur.getMonth()-1);render()};
@@ -160,7 +170,7 @@ document.querySelectorAll('nav button[data-v]').forEach(b=>b.onclick=()=>{
   view=b.dataset.v;document.querySelectorAll('nav button[data-v]').forEach(x=>x.classList.toggle('on',x===b));
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+view));
   $('#greet').textContent=view==='list'?"G'day":'Expenses';
-  $('#title').textContent={list:'Darshil',stats:'Summary',more:'Share & more'}[view];window.scrollTo(0,0);
+  $('#title').textContent={list:db.name||'there',stats:'Summary',more:'Share & more'}[view];window.scrollTo(0,0);
 });
 $('#range').onclick=e=>{const b=e.target.closest('button');if(!b)return;range=b.dataset.r;document.querySelectorAll('#range button').forEach(x=>x.classList.toggle('on',x===b));renderStats()};
 $('#csvMonth').onclick=()=>shareFile(`expenses-${curYM()}.csv`,csv(db.recs.filter(r=>ym(r.date)===curYM())),'text/csv');
@@ -172,13 +182,15 @@ $('#restore').onchange=async e=>{
   const f=e.target.files[0];if(!f)return;const t=await f.text();
   try{
     if(f.name.endsWith('.json')){const d=JSON.parse(t);if(!Array.isArray(d.recs))throw 0;
-      if(confirm(`Add/overwrite ${d.recs.length} records from backup?`)){bulk(d.recs,'set');if(d.budget)setDoc(userDoc(),{budget:d.budget},{merge:true}).catch(err);toast('Restored')}}
+      if(confirm(`Add/overwrite ${d.recs.length} records from backup?`)){bulk(d.recs,'set');if(d.budget)setBudget(d.budget);toast('Restored')}}
     else{const rs=parseCSV(t);if(confirm(`Add ${rs.length} records from CSV?`)){bulk(rs,'set');toast('Imported')}}
   }catch(er){alert('Could not read that file.')}
   e.target.value='';
 };
-$('#budget').onchange=e=>{setDoc(userDoc(),{budget:parseFloat(e.target.value)||0},{merge:true}).catch(err)};
+$('#budget').onchange=e=>setBudget(parseFloat(e.target.value)||0);
+$('#name').onchange=e=>{db.name=e.target.value.trim();persist();render()};
+$('#cloudImport').onclick=importCloud;
 $('#wipe').onclick=()=>{if(confirm('Delete ALL records from the cloud? Make a backup first.')&&confirm('Are you sure? This cannot be undone.')){bulk(db.recs,'del');toast('All deleted')}};
 
-fillFilter();render();
+fillFilter();render();boot();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
